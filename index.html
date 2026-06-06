@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>KFIA, DMM Departures: Operational Dashboard</title>
+<style>
+  :root{
+    --black:#111111; --red:#d11717; --grey:#908d8d; --slate:#5c5654;
+    --ink:#111111; --soft:#5c5654; --faint:#908d8d;
+    --paper:#ffffff; --paper-2:#faf9f8; --bg:#f4f2f1; --line:#e4e0dd;
+    --red-wash:rgba(209,23,23,.10); --red-soft:#f3cfcf;
+    --track:#ece9e7;
+    --font:Calibri,Carlito,"Segoe UI","Helvetica Neue",Arial,sans-serif;
+    --shadow:0 1px 2px rgba(20,20,20,.04),0 10px 28px -14px rgba(20,20,20,.16);
+    --r:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:var(--font);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;line-height:1.5}
+  .wrap{max-width:1160px;margin:0 auto;padding:0 28px}
+  .overline{font:700 12px/1 var(--font);letter-spacing:.18em;text-transform:uppercase;color:var(--faint)}
+  .accent{color:var(--red)}
+  /* header */
+  header.top{padding:48px 0 6px;background:linear-gradient(180deg,#fbfafa,#f4f2f1)}
+  header.top .kicker{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+  header.top .kicker .dot{width:8px;height:8px;border-radius:50%;background:var(--red)}
+  h1.title{font-weight:700;font-size:clamp(34px,5.4vw,58px);line-height:1.02;letter-spacing:-.01em;max-width:18ch}
+  h1.title em{font-style:normal;color:var(--red)}
+  header.top p.lede{margin-top:18px;max-width:64ch;color:var(--soft);font-size:17px}
+  .meta-row{margin-top:20px;display:flex;flex-wrap:wrap;gap:8px 22px;font-size:13px;color:var(--faint);letter-spacing:.01em}
+  .meta-row b{color:var(--soft);font-weight:700}
+  /* nav */
+  nav.tabs{position:sticky;top:0;z-index:40;margin-top:30px;backdrop-filter:saturate(1.3) blur(8px);
+    background:rgba(244,242,241,.9);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  nav.tabs .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding-top:7px;padding-bottom:7px}
+  nav.tabs .wrap::-webkit-scrollbar{display:none}
+  .tab{flex:0 0 auto;border:none;background:none;cursor:pointer;font:700 13.5px/1 var(--font);color:var(--soft);
+    padding:10px 15px;border-radius:999px;white-space:nowrap;transition:.16s}
+  .tab:hover{color:var(--ink);background:rgba(17,17,17,.05)}
+  .tab.on{background:var(--black);color:#fff}
+  main{padding:32px 0 90px}
+  .panel{display:none;animation:fade .4s ease both}
+  .panel.on{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .sec-head{margin-bottom:18px}
+  .sec-head h2{font-weight:700;font-size:clamp(23px,3.2vw,32px);letter-spacing:-.01em;line-height:1.08}
+  .sec-head h2 em{font-style:normal;color:var(--red)}
+  .sec-head p{margin-top:8px;color:var(--soft);max-width:66ch;font-size:15px}
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+  /* legend pills */
+  .series{display:flex;flex-wrap:wrap;gap:9px;margin:4px 0 18px}
+  .pill{display:inline-flex;align-items:center;gap:9px;border:1px solid var(--line);background:var(--paper);color:var(--ink);
+    cursor:pointer;font:700 13px/1 var(--font);padding:10px 15px;border-radius:999px;transition:.16s;box-shadow:var(--shadow)}
+  .pill .sw{width:9px;height:9px;border-radius:50%}
+  .pill.off{opacity:.42;filter:grayscale(.5)}
+  .pill:hover{transform:translateY(-1px)}
+  .pill.dark{background:var(--black);color:#fff;border-color:var(--black)}
+  /* filter bar */
+  .filterbar{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin:0 0 18px;font-size:13px}
+  .flab{color:var(--faint);font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:11px}
+  .chips{display:inline-flex;flex-wrap:wrap;gap:6px}
+  .chip{border:1px solid var(--line);background:var(--paper);cursor:pointer;font:700 12.5px var(--font);
+    padding:8px 12px;border-radius:999px;color:var(--soft);transition:.15s}
+  .chip:hover{color:var(--ink)}
+  .chip.on{background:var(--red);border-color:var(--red);color:#fff}
+  select{font:600 13px var(--font);padding:7px 9px;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--ink)}
+  .ghost{border:1px solid var(--line);background:var(--paper);cursor:pointer;font:700 12.5px var(--font);padding:8px 12px;border-radius:9px;color:var(--soft)}
+  .ghost:hover{color:var(--ink)}
+  /* KPI */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--paper);box-shadow:var(--shadow);margin-bottom:8px}
+  .kpi{padding:18px 20px;border-right:1px solid var(--line)}
+  .kpi:last-child{border-right:none}
+  .kpi .lab{font:700 11px/1 var(--font);letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
+  .kpi .val{font-size:32px;font-weight:700;margin-top:10px;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+  .kpi .sub{font-size:12.5px;color:var(--soft);margin-top:3px}
+  .kpi.accent .val{color:var(--red)}
+  /* chart card */
+  .chart-shell{margin-top:16px;position:relative;padding:0 8px 6px}
+  .cardtools{display:flex;justify-content:flex-end;gap:7px;padding:12px 8px 4px;flex-wrap:wrap}
+  .cardtools .tt{margin-right:auto;align-self:center;font-weight:700;color:var(--soft);font-size:13px;letter-spacing:.02em}
+  .cardtools button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--paper);
+    cursor:pointer;font:700 12px var(--font);padding:7px 11px;border-radius:8px;color:var(--soft);transition:.15s}
+  .cardtools button:hover{color:var(--ink);border-color:var(--slate)}
+  .cardtools button svg{width:13px;height:13px}
+  svg.chart{display:block;width:100%;height:auto;overflow:visible}
+  .footnote{display:flex;gap:9px;align-items:flex-start;color:var(--soft);font-size:13px;padding:12px 14px 6px;border-top:1px solid var(--line);margin-top:6px}
+  .footnote svg{width:16px;height:16px;flex:0 0 auto;margin-top:1px}
+  .cap{font-size:12.5px;color:var(--soft);padding:10px 14px 2px;display:flex;gap:16px;flex-wrap:wrap}
+  .cap b{color:var(--ink)}
+  .cap span{display:inline-flex;align-items:center;gap:7px}
+  .cap i{width:10px;height:10px;border-radius:3px;display:inline-block}
+  /* tooltip */
+  .tip{position:absolute;pointer-events:none;opacity:0;transition:opacity .12s;background:var(--paper);
+    border:1px solid var(--line);border-radius:11px;box-shadow:0 14px 30px -12px rgba(20,20,20,.3);padding:11px 12px;min-width:188px;z-index:10;font-size:13px}
+  .tip h4{font:700 11px/1 var(--font);letter-spacing:.08em;color:var(--faint);text-transform:uppercase;margin-bottom:9px}
+  .tip .row{display:flex;align-items:center;gap:8px;padding:3px 0}
+  .tip .row .sw{width:8px;height:8px;border-radius:50%;flex:0 0 auto}
+  .tip .row .nm{color:var(--soft);flex:1}
+  .tip .row .vv{font-weight:700;font-variant-numeric:tabular-nums}
+  .tip .gap{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);display:flex;justify-content:space-between;color:var(--soft)}
+  .tip .gap b{color:var(--red)}
+  /* insights */
+  .insights{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:24px}
+  .ins{padding:20px;border-radius:var(--r);border:1px solid var(--line);background:var(--paper);box-shadow:var(--shadow)}
+  .ins.hot{border-color:var(--red-soft);background:#fdf3f3}
+  .ins .no{font:700 11px/1 var(--font);letter-spacing:.16em;color:var(--faint);text-transform:uppercase}
+  .ins.hot .no{color:var(--red)}
+  .ins h3{font-size:18px;font-weight:700;margin:11px 0 7px}
+  .ins p{color:var(--soft);font-size:14px}
+  .ins p b{color:var(--ink)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .legend{display:flex;gap:18px;flex-wrap:wrap;margin:2px 0 6px;font-size:12.5px;color:var(--soft)}
+  .legend span{display:inline-flex;align-items:center;gap:7px}
+  .legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+  .note-card{font-size:13px;color:var(--soft);background:var(--paper);border:1px dashed var(--line);border-radius:12px;padding:13px 15px;margin-top:18px}
+  svg text{font-family:var(--font)}
+  .axis-lab{font-size:10.5px;font-weight:600}
+  .axis-title{font-size:10px;font-weight:700;letter-spacing:.14em}
+  .barlab{font-size:12.5px;font-weight:700}
+  .barval{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+  .barsub{font-size:11px;font-weight:600}
+  footer{border-top:1px solid var(--line);padding:24px 0 50px;color:var(--faint);font-size:12.5px;background:var(--paper-2)}
+  footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+  .chart-shell.fs{background:#fff;padding:26px;overflow:auto;display:flex;flex-direction:column;justify-content:center}
+  .chart-shell.fs .cardtools{padding-top:0}
+  @media(max-width:860px){
+    .kpis{grid-template-columns:repeat(2,1fr)} .kpi:nth-child(2){border-right:none}
+    .kpi:nth-child(1),.kpi:nth-child(2){border-bottom:1px solid var(--line)}
+    .insights{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}.wrap{padding:0 18px}
+    h1.title{font-size:34px}
+  }
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="kicker"><span class="dot"></span><span class="overline">KFIA, DMM Departures: Operational Dashboard</span></div>
+  <h1 class="title">Actual departures vs. <em>commercial pressure</em></h1>
+  <p class="lede">Operational departures benchmarked against scheduled commercial flight pressure, hour by hour. The shaded band shows where the schedule and execution diverge, drawn from the King Fahd International Airport departures audit, 02 to 05 June 2026.</p>
+  <div class="meta-row">
+    <span><b>Source</b> DMM departure schedules, 02 to 05 June 2026</span>
+    <span><b>Complete days</b> 03 and 04 June</span>
+    <span><b>Total listed</b> 431 flights</span>
+    <span><b>Total actual</b> 330 departures</span>
+  </div>
+</div></header>
+
+<nav class="tabs"><div class="wrap" id="tabbar"></div></nav>
+
+<main class="wrap">
+
+  <!-- HOURLY -->
+  <section class="panel on" id="p-hourly">
+    <div class="sec-head"><h2>Hourly operations</h2>
+      <p>Hover the chart to inspect any hour. Toggle the series with the legend buttons, or filter to a time window using the presets below.</p></div>
+
+    <div class="series" id="series"></div>
+
+    <div class="filterbar">
+      <span class="flab">Time window</span>
+      <div class="chips" id="chips"></div>
+      <span class="flab">From</span><select id="fFrom"></select>
+      <span class="flab">to</span><select id="fTo"></select>
+      <button class="ghost" id="fReset">Reset</button>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><div class="lab">Peak hour</div><div class="val" id="k-peak">15:00</div><div class="sub" id="k-peak-s">24 departures, all data</div></div>
+      <div class="kpi accent"><div class="lab">Quietest hour</div><div class="val" id="k-low">03:00</div><div class="sub" id="k-low-s">0 departures, all data</div></div>
+      <div class="kpi"><div class="lab">Average, complete days</div><div class="val" id="k-avg">9.1</div><div class="sub">departures per hour</div></div>
+      <div class="kpi"><div class="lab">Window total, complete days</div><div class="val" id="k-tot">218</div><div class="sub">departures</div></div>
+    </div>
+
+    <div class="card chart-shell" id="card-hourly">
+      <div id="tip" class="tip"></div>
+      <svg class="chart" id="lineChart" viewBox="0 0 980 460" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Hourly departures chart"></svg>
+      <div class="footnote">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#d11717" stroke-width="2"><path d="M3 12c3-7 6 7 9 0s6-7 9 0"/></svg>
+        <span>The shaded band shows the divergence between actual operations (complete days) and commercial, or international, pressure. A wider band means a bigger gap between schedule and reality.</span>
+      </div>
+    </div>
+
+    <div class="insights">
+      <div class="ins"><div class="no">Insight 01</div><h3>Late-evening commercial spike</h3>
+        <p>Commercial pressure peaks between <b>22:00 and 23:00</b> (13 to 14 international flights), closely tracking actual departures. Schedule discipline is strongest at night.</p></div>
+      <div class="ins hot"><div class="no">Insight 02</div><h3>Midday operational excess</h3>
+        <p>At <b>12:00 and 13:00</b> actual departures (12 and 9) far exceed international commercial flights (8 and 1). Domestic, and ad hoc, traffic dominates the lunch window.</p></div>
+      <div class="ins"><div class="no">Insight 03</div><h3>Dawn dead zone</h3>
+        <p><b>03:00</b> is a complete shutdown, with zero departures across every series. This suggests an airfield curfew, or a hard scheduling boundary.</p></div>
+    </div>
+  </section>
+
+  <!-- WAVES -->
+  <section class="panel" id="p-waves">
+    <div class="sec-head"><h2>Departure <em>waves</em></h2>
+      <p>Actual departures grouped into operational waves. ‘All data’ spans all four days; ‘complete days’ isolates the two fully captured days, 03 and 04 June.</p></div>
+    <div class="legend">
+      <span><i style="background:#908d8d"></i>All data</span>
+      <span><i style="background:#111111"></i>Complete days</span>
+      <span><i style="background:#d11717"></i>International, complete days</span>
+    </div>
+    <div class="card chart-shell" id="card-waves"><svg class="chart" id="wavesChart" viewBox="0 0 980 420" role="img"></svg></div>
+  </section>
+
+  <!-- MIX -->
+  <section class="panel" id="p-mix">
+    <div class="sec-head"><h2>Domestic and <em>international</em></h2>
+      <p>The traffic split is almost perfectly balanced across complete days, although international leads marginally across all data.</p></div>
+    <div class="grid2">
+      <div class="card chart-shell" id="card-mix"><svg class="chart" id="mixChart" viewBox="0 0 480 320" role="img"></svg></div>
+      <div class="card chart-shell" id="card-region"><svg class="chart" id="regionChart" viewBox="0 0 480 360" role="img"></svg></div>
+    </div>
+    <div class="note-card">Regions are ranked by actual departures. Domestic Saudi Arabia dominates volume, while International GCC, and South Asia, drive most of the cross-border, duty-free relevant traffic.</div>
+  </section>
+
+  <!-- DESTINATIONS -->
+  <section class="panel" id="p-dests">
+    <div class="sec-head"><h2>Top <em>destinations</em></h2>
+      <p>The most served destinations by actual departures across the audit window.</p></div>
+    <div class="card chart-shell" id="card-dests"><svg class="chart" id="destChart" viewBox="0 0 980 470" role="img"></svg></div>
+  </section>
+
+  <!-- CARRIERS -->
+  <section class="panel" id="p-airlines">
+    <div class="sec-head"><h2>Carriers by <em>listed flights</em></h2>
+      <p>Scheduled, or listed, flight counts by airline, with co-shared flight numbers retained, so codeshare partners each appear.</p></div>
+    <div class="card chart-shell" id="card-airlines"><svg class="chart" id="airlineChart" viewBox="0 0 980 470" role="img"></svg></div>
+    <div class="note-card">Listed counts retain every flight number, including codeshares, so they overstate physical aircraft movements. Treat them as schedule pressure, not passenger volume.</div>
+  </section>
+
+  <!-- INTL AND DAILY -->
+  <section class="panel" id="p-intl">
+    <div class="sec-head"><h2>International pressure, and <em>daily delivery</em></h2>
+      <p>On the left, international departures by wave, the best proxy for cross-border duty-free demand. On the right, the listed schedule versus actual departures, day by day.</p></div>
+    <div class="grid2">
+      <div>
+        <div class="card chart-shell" id="card-intlwave"><svg class="chart" id="intlWaveChart" viewBox="0 0 480 380" role="img"></svg></div>
+        <div class="cap"><span><i style="background:#908d8d"></i>All data</span><span><i style="background:#d11717"></i>Complete days</span></div>
+      </div>
+      <div>
+        <div class="card chart-shell" id="card-daily"><svg class="chart" id="dailyChart" viewBox="0 0 480 380" role="img"></svg></div>
+        <div class="cap"><span><i style="background:#908d8d"></i>Listed flights</span><span><i style="background:#d11717"></i>Actual departures</span></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer><div class="wrap">
+  <span>KFIA, DMM departures audit, interactive view. Internal operational data.</span>
+  <span>Built from the schedule analysis workbook, 02 to 05 June 2026.</span>
+</div></footer>
+
+<script>
+const DATA = {"hourly": [{"hour": 0, "window": "00:00 to 00:59", "listed_all": 15, "actual_all": 15, "listed_cd": 8, "actual_cd": 8, "intl_listed_all": 12, "intl_actual_all": 12}, {"hour": 1, "window": "01:00 to 01:59", "listed_all": 16, "actual_all": 16, "listed_cd": 11, "actual_cd": 11, "intl_listed_all": 10, "intl_actual_all": 10}, {"hour": 2, "window": "02:00 to 02:59", "listed_all": 13, "actual_all": 10, "listed_cd": 6, "actual_cd": 4, "intl_listed_all": 8, "intl_actual_all": 5}, {"hour": 3, "window": "03:00 to 03:59", "listed_all": 0, "actual_all": 0, "listed_cd": 0, "actual_cd": 0, "intl_listed_all": 0, "intl_actual_all": 0}, {"hour": 4, "window": "04:00 to 04:59", "listed_all": 14, "actual_all": 14, "listed_cd": 10, "actual_cd": 10, "intl_listed_all": 13, "intl_actual_all": 13}, {"hour": 5, "window": "05:00 to 05:59", "listed_all": 6, "actual_all": 6, "listed_cd": 3, "actual_cd": 3, "intl_listed_all": 4, "intl_actual_all": 4}, {"hour": 6, "window": "06:00 to 06:59", "listed_all": 17, "actual_all": 8, "listed_cd": 12, "actual_cd": 6, "intl_listed_all": 3, "intl_actual_all": 3}, {"hour": 7, "window": "07:00 to 07:59", "listed_all": 22, "actual_all": 14, "listed_cd": 14, "actual_cd": 9, "intl_listed_all": 13, "intl_actual_all": 8}, {"hour": 8, "window": "08:00 to 08:59", "listed_all": 7, "actual_all": 6, "listed_cd": 5, "actual_cd": 4, "intl_listed_all": 3, "intl_actual_all": 3}, {"hour": 9, "window": "09:00 to 09:59", "listed_all": 32, "actual_all": 18, "listed_cd": 21, "actual_cd": 12, "intl_listed_all": 13, "intl_actual_all": 7}, {"hour": 10, "window": "10:00 to 10:59", "listed_all": 14, "actual_all": 13, "listed_cd": 10, "actual_cd": 9, "intl_listed_all": 6, "intl_actual_all": 6}, {"hour": 11, "window": "11:00 to 11:59", "listed_all": 19, "actual_all": 14, "listed_cd": 10, "actual_cd": 7, "intl_listed_all": 12, "intl_actual_all": 9}, {"hour": 12, "window": "12:00 to 12:59", "listed_all": 31, "actual_all": 20, "listed_cd": 18, "actual_cd": 12, "intl_listed_all": 8, "intl_actual_all": 8}, {"hour": 13, "window": "13:00 to 13:59", "listed_all": 16, "actual_all": 13, "listed_cd": 11, "actual_cd": 9, "intl_listed_all": 1, "intl_actual_all": 1}, {"hour": 14, "window": "14:00 to 14:59", "listed_all": 12, "actual_all": 12, "listed_cd": 8, "actual_cd": 8, "intl_listed_all": 3, "intl_actual_all": 3}, {"hour": 15, "window": "15:00 to 15:59", "listed_all": 32, "actual_all": 24, "listed_cd": 23, "actual_cd": 17, "intl_listed_all": 13, "intl_actual_all": 9}, {"hour": 16, "window": "16:00 to 16:59", "listed_all": 16, "actual_all": 12, "listed_cd": 10, "actual_cd": 8, "intl_listed_all": 6, "intl_actual_all": 6}, {"hour": 17, "window": "17:00 to 17:59", "listed_all": 16, "actual_all": 11, "listed_cd": 10, "actual_cd": 7, "intl_listed_all": 5, "intl_actual_all": 5}, {"hour": 18, "window": "18:00 to 18:59", "listed_all": 12, "actual_all": 8, "listed_cd": 9, "actual_cd": 6, "intl_listed_all": 3, "intl_actual_all": 2}, {"hour": 19, "window": "19:00 to 19:59", "listed_all": 34, "actual_all": 23, "listed_cd": 23, "actual_cd": 15, "intl_listed_all": 21, "intl_actual_all": 12}, {"hour": 20, "window": "20:00 to 20:59", "listed_all": 18, "actual_all": 17, "listed_cd": 13, "actual_cd": 12, "intl_listed_all": 10, "intl_actual_all": 9}, {"hour": 21, "window": "21:00 to 21:59", "listed_all": 18, "actual_all": 18, "listed_cd": 12, "actual_cd": 12, "intl_listed_all": 6, "intl_actual_all": 6}, {"hour": 22, "window": "22:00 to 22:59", "listed_all": 23, "actual_all": 17, "listed_cd": 18, "actual_cd": 14, "intl_listed_all": 13, "intl_actual_all": 13}, {"hour": 23, "window": "23:00 to 23:59", "listed_all": 28, "actual_all": 21, "listed_cd": 21, "actual_cd": 15, "intl_listed_all": 16, "intl_actual_all": 14}], "waves": [["Late Night / Early Morning, 00:00 to 05:29", 58, 34, 24], ["Early Morning, 05:30 to 08:59", 31, 21, 11], ["Late Morning / Midday Build, 09:00 to 12:59", 65, 40, 18], ["Afternoon Build, 13:00 to 17:59", 72, 49, 16], ["Evening Peak, 18:00 to 22:59", 83, 59, 30], ["Late Night Extension, 23:00 to 23:59", 21, 15, 10]], "domintl": [["Domestic", 162, 109], ["International", 168, 109]], "dests": [["Jeddah (JED)", 58], ["Riyadh (RUH)", 47], ["Cairo (CAI)", 27], ["Dubai (DXB)", 22], ["Bahrain (BAH)", 12], ["Abu Dhabi (AUH)", 12], ["Abha (AHB)", 10], ["Madinah (MED)", 10], ["Doha (DOH)", 9], ["Sharjah (SHJ)", 9]], "regions": [["Domestic Saudi Arabia", 162], ["International GCC", 72], ["South Asia", 48], ["MENA / Levant / North Africa", 40], ["Europe / long-haul", 5], ["Africa", 3], ["Other", 0]], "airlines": [["flynas (XY)", 91], ["Saudia (SV)", 59], ["flyadeal (F3)", 47], ["Ethiopian Airlines (ET)", 40], ["Gulf Air (GF)", 32], ["IndiGo (6E)", 16], ["flydubai (FZ)", 12], ["Etihad Airways (EY)", 12], ["Egyptair (MS)", 11], ["Emirates (EK)", 10]], "intlwaves": [["Late Night / Early Morning, 00:00 to 05:29", 41, 24], ["Early Morning, 05:30 to 08:59", 17, 11], ["Late Morning / Midday Build, 09:00 to 12:59", 30, 18], ["Afternoon Build, 13:00 to 17:59", 24, 16], ["Evening Peak, 18:00 to 22:59", 42, 30], ["Late Night Extension, 23:00 to 23:59", 14, 10]], "daily": [["2026-06-02", 87, 66], ["2026-06-03", 132, 102], ["2026-06-04", 154, 116], ["2026-06-05", 58, 46]]};
+const $=s=>document.querySelector(s);
+const SVGNS="http://www.w3.org/2000/svg";
+const COL={ink:"#111111",cd:"#111111",com:"#d11717",all:"#908d8d",listed:"#5c5654",
+  region:"#5c5654",dest:"#d11717",airline:"#5c5654",grid:"#e4e0dd",track:"#ece9e7",
+  band:"rgba(209,23,23,0.10)",faint:"#908d8d",soft:"#5c5654",paper:"#ffffff"};
+const EXPORT_CSS="text{font-family:Calibri,Carlito,'Segoe UI',Arial,sans-serif}.axis-lab{font-size:10.5px;font-weight:600}.axis-title{font-size:10px;font-weight:700;letter-spacing:1.4px}.barlab{font-size:12.5px;font-weight:700}.barval{font-size:12px;font-weight:700}.barsub{font-size:11px;font-weight:600}";
+function el(tag,attrs={},parent){const e=document.createElementNS(SVGNS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+function smooth(pts){if(pts.length<2)return pts.length?`M${pts[0].x},${pts[0].y}`:"";let d=`M${pts[0].x},${pts[0].y}`;const t=.18;
+  for(let i=0;i<pts.length-1;i++){const p0=pts[i-1]||pts[i],p1=pts[i],p2=pts[i+1],p3=pts[i+2]||p2;
+    d+=`C${p1.x+(p2.x-p0.x)*t},${p1.y+(p2.y-p0.y)*t} ${p2.x-(p3.x-p1.x)*t},${p2.y-(p3.y-p1.y)*t} ${p2.x},${p2.y}`;}return d;}
+
+/* tabs */
+const TABS=[["hourly","Hourly operations"],["waves","Departure waves"],["mix","Domestic and international"],["dests","Top destinations"],["airlines","Carriers"],["intl","International and daily"]];
+const PTITLE={hourly:"KFIA hourly operations",waves:"KFIA departure waves",mix:"KFIA domestic and international",dests:"KFIA top destinations",airlines:"KFIA carriers by listed flights",intl:"KFIA international pressure and daily delivery"};
+const tabbar=$("#tabbar");let drawn={};
+TABS.forEach(([id,label],i)=>{const b=document.createElement("button");b.className="tab"+(i===0?" on":"");b.textContent=label;
+  b.onclick=()=>{document.querySelectorAll(".tab").forEach(t=>t.classList.remove("on"));b.classList.add("on");
+    document.querySelectorAll(".panel").forEach(p=>p.classList.remove("on"));$("#p-"+id).classList.add("on");
+    if(!drawn[id]){renderPanel(id);drawn[id]=true;}};tabbar.appendChild(b);});
+
+/* legend series */
+const SERIES=[
+  {key:"actual_cd",name:"Actual departures (complete days)",color:COL.cd,type:"solid",on:true},
+  {key:"intl_actual_all",name:"Commercial pressure (international)",color:COL.com,type:"solid",on:true},
+  {key:"actual_all",name:"All data (reference)",color:COL.all,type:"dash",on:true},
+  {key:"listed_all",name:"Listed flights (schedule)",color:COL.listed,type:"dot",on:false}
+];
+const seriesBox=$("#series");
+SERIES.forEach((s,i)=>{const p=document.createElement("button");p.className="pill"+(s.on?"":" off")+(i===0?" dark":"");
+  p.innerHTML=`<span class="sw" style="background:${s.color}"></span>${s.name}`;
+  p.onclick=()=>{s.on=!s.on;p.classList.toggle("off",!s.on);drawLine();};seriesBox.appendChild(p);});
+
+/* time window filter */
+let HR=[0,23];
+const PRESETS=[["All day",0,23],["Night, 00 to 05",0,5],["Morning, 06 to 11",6,11],["Afternoon, 12 to 17",12,17],["Evening, 18 to 23",18,23]];
+const chips=$("#chips");
+PRESETS.forEach(([lab,lo,hi],i)=>{const c=document.createElement("button");c.className="chip"+(i===0?" on":"");c.textContent=lab;
+  c.onclick=()=>{HR=[lo,hi];document.querySelectorAll(".chip").forEach(x=>x.classList.remove("on"));c.classList.add("on");
+    $("#fFrom").value=lo;$("#fTo").value=hi;drawLine();};chips.appendChild(c);});
+const fFrom=$("#fFrom"),fTo=$("#fTo");
+for(let h=0;h<24;h++){const o1=document.createElement("option");o1.value=h;o1.textContent=String(h).padStart(2,"0")+":00";fFrom.appendChild(o1);
+  const o2=o1.cloneNode(true);fTo.appendChild(o2);}
+fFrom.value=0;fTo.value=23;
+function customRange(){let lo=+fFrom.value,hi=+fTo.value;if(lo>hi){[lo,hi]=[hi,lo];fFrom.value=lo;fTo.value=hi;}HR=[lo,hi];
+  document.querySelectorAll(".chip").forEach(x=>x.classList.remove("on"));
+  const m=PRESETS.find(p=>p[1]===lo&&p[2]===hi);if(m)document.querySelectorAll(".chip")[PRESETS.indexOf(m)].classList.add("on");drawLine();}
+fFrom.onchange=customRange;fTo.onchange=customRange;
+$("#fReset").onclick=()=>{HR=[0,23];fFrom.value=0;fTo.value=23;document.querySelectorAll(".chip").forEach((x,i)=>x.classList.toggle("on",i===0));drawLine();};
+
+/* KPIs */
+function updateKPIs(rows){
+  let peak=rows[0],low=rows[0],sumCd=0;
+  rows.forEach(d=>{if(d.actual_all>peak.actual_all)peak=d;if(d.actual_all<low.actual_all)low=d;sumCd+=d.actual_cd;});
+  const hh=h=>String(h).padStart(2,"0")+":00";
+  $("#k-peak").textContent=hh(peak.hour);$("#k-peak-s").textContent=peak.actual_all+" departures, all data";
+  $("#k-low").textContent=hh(low.hour);$("#k-low-s").textContent=low.actual_all+" departures, all data";
+  $("#k-avg").textContent=(sumCd/rows.length).toFixed(1);
+  $("#k-tot").textContent=sumCd;
+}
+
+/* line chart */
+let LG=null;
+function drawLine(){
+  const svg=$("#lineChart");svg.innerHTML="";
+  const W=980,H=460,m={t:20,r:24,b:46,l:42},iw=W-m.l-m.r,ih=H-m.t-m.b;
+  const hrs=DATA.hourly.filter(d=>d.hour>=HR[0]&&d.hour<=HR[1]);
+  updateKPIs(hrs);
+  let max=0;SERIES.forEach(s=>{if(s.on)hrs.forEach(d=>max=Math.max(max,d[s.key]))});max=Math.ceil((max+2)/5)*5;if(max<10)max=10;
+  const n=hrs.length;const x=i=>m.l+(n<2?iw/2:(i/(n-1))*iw);const y=v=>m.t+ih-(v/max)*ih;
+  for(let g=0;g<=5;g++){const v=Math.round(max*g/5),yy=y(v);el("line",{x1:m.l,x2:m.l+iw,y1:yy,y2:yy,stroke:COL.grid,"stroke-dasharray":"2 5"},svg);
+    el("text",{x:m.l-10,y:yy+3.5,class:"axis-lab",fill:COL.faint,"text-anchor":"end"},svg).textContent=v;}
+  const step=(n>16&&window.innerWidth<620)?2:1;
+  hrs.forEach((d,i)=>{if(i%step===0)el("text",{x:x(i),y:H-22,class:"axis-lab",fill:COL.faint,"text-anchor":"middle"},svg).textContent=String(d.hour).padStart(2,"0");});
+  el("text",{x:m.l+iw/2,y:H-4,class:"axis-title",fill:COL.faint,"text-anchor":"middle"},svg).textContent="HOUR OF DAY";
+  const sCd=SERIES[0],sCom=SERIES[1];
+  if(sCd.on&&sCom.on&&n>=2){let dd="";hrs.forEach((d,i)=>dd+=(i?"L":"M")+x(i)+","+y(d.actual_cd));
+    for(let i=n-1;i>=0;i--)dd+="L"+x(i)+","+y(hrs[i].intl_actual_all);dd+="Z";el("path",{d:dd,fill:COL.band,stroke:"none"},svg);}
+  const order=SERIES.filter(s=>s.on).sort((a,b)=>(a.type==="solid")-(b.type==="solid"));
+  order.forEach(s=>{const pts=hrs.map((d,i)=>({x:x(i),y:y(d[s.key])}));
+    const dash=s.type==="dash"?"6 6":s.type==="dot"?"1.5 6":"";
+    el("path",{d:smooth(pts),fill:"none",stroke:s.color,"stroke-width":s.type==="solid"?2.6:1.8,"stroke-linecap":"round","stroke-dasharray":dash,opacity:s.type==="solid"?1:.9},svg);});
+  order.filter(s=>s.type==="solid").forEach(s=>hrs.forEach((d,i)=>el("circle",{cx:x(i),cy:y(d[s.key]),r:2.6,fill:s.color},svg)));
+  LG={svg,W,m,iw,ih,x,y,hrs,n};buildHover();
+}
+function buildHover(){
+  const {svg,x,y,hrs,m,ih,n}=LG;if(n<1)return;
+  const cross=el("line",{x1:0,x2:0,y1:m.t,y2:m.t+ih,stroke:COL.com,"stroke-width":1,"stroke-dasharray":"3 3",opacity:0},svg);
+  const focus=SERIES.map(s=>({s,c:el("circle",{r:5,fill:"#fff",stroke:s.color,"stroke-width":2.4,opacity:0},svg)}));
+  const tip=$("#tip"),card=$("#card-hourly");
+  const overlay=el("rect",{x:m.l,y:m.t,width:LG.iw,height:ih,fill:"transparent",style:"cursor:crosshair"},svg);
+  function idx(ev){const r=svg.getBoundingClientRect();const px=(ev.clientX-r.left)/r.width*LG.W;
+    let i=Math.round((px-m.l)/LG.iw*(n-1));return Math.max(0,Math.min(n-1,isNaN(i)?0:i));}
+  function show(ev){const i=idx(ev),d=hrs[i],xx=x(i);
+    cross.setAttribute("x1",xx);cross.setAttribute("x2",xx);cross.setAttribute("opacity",.6);
+    focus.forEach(f=>{if(f.s.on){f.c.setAttribute("cx",xx);f.c.setAttribute("cy",y(d[f.s.key]));f.c.setAttribute("opacity",1);}else f.c.setAttribute("opacity",0);});
+    let rows="";SERIES.forEach(s=>{if(s.on)rows+=`<div class="row"><span class="sw" style="background:${s.color}"></span><span class="nm">${s.name}</span><span class="vv">${d[s.key]}</span></div>`;});
+    const gap=Math.abs(d.actual_cd-d.intl_actual_all);
+    const gh=(SERIES[0].on&&SERIES[1].on)?`<div class="gap"><span>Divergence</span><b>${gap}</b></div>`:"";
+    tip.innerHTML=`<h4>Hour ${d.window}</h4>${rows}${gh}`;
+    const cr=card.getBoundingClientRect(),sr=svg.getBoundingClientRect(),scale=sr.width/LG.W;
+    const offX=sr.left-cr.left,offY=sr.top-cr.top;let left=offX+xx*scale+12;const tw=tip.offsetWidth;
+    if(left+tw>cr.width)left=offX+xx*scale-tw-12;
+    tip.style.left=Math.max(4,left)+"px";tip.style.top=(offY+y(Math.max(d.actual_cd,d.actual_all,d.listed_all))*scale-10)+"px";tip.style.opacity=1;}
+  function hide(){cross.setAttribute("opacity",0);focus.forEach(f=>f.c.setAttribute("opacity",0));tip.style.opacity=0;}
+  overlay.addEventListener("mousemove",show);overlay.addEventListener("mouseleave",hide);
+  overlay.addEventListener("touchstart",e=>show(e.touches[0]),{passive:true});
+  overlay.addEventListener("touchmove",e=>{show(e.touches[0]);e.preventDefault();},{passive:false});
+}
+
+/* vertical grouped bars */
+function vbars(svgId,rows,labels,series,opts={}){
+  const svg=$(svgId);svg.innerHTML="";const vb=svg.getAttribute("viewBox").split(" ").map(Number),W=vb[2],H=vb[3];
+  const m={t:opts.title?34:22,r:16,b:opts.tall?96:54,l:38},iw=W-m.l-m.r,ih=H-m.t-m.b;
+  if(opts.title)el("text",{x:W/2,y:16,class:"axis-title",fill:COL.faint,"text-anchor":"middle"},svg).textContent=opts.title;
+  let max=0;rows.forEach(r=>series.forEach(s=>max=Math.max(max,r[s.i])));const st=opts.step||10;max=Math.ceil((max+2)/st)*st;
+  const y=v=>m.t+ih-(v/max)*ih;
+  for(let g=0;g<=5;g++){const v=Math.round(max*g/5),yy=y(v);el("line",{x1:m.l,x2:m.l+iw,y1:yy,y2:yy,stroke:COL.grid,"stroke-dasharray":"2 5"},svg);
+    el("text",{x:m.l-9,y:yy+3.5,class:"axis-lab",fill:COL.faint,"text-anchor":"end"},svg).textContent=v;}
+  const gw=iw/rows.length,bw=Math.min(opts.maxBar||40,(gw*.62)/series.length),gap=4,tot=bw*series.length+gap*(series.length-1);
+  rows.forEach((r,i)=>{const gx=m.l+gw*i+gw/2;
+    series.forEach((s,j)=>{const bx=gx-tot/2+j*(bw+gap),v=r[s.i],h=(v/max)*ih;
+      const rc=el("rect",{x:bx,y:y(v),width:bw,height:Math.max(0,h),rx:4,fill:s.color,opacity:.92},svg);
+      rc.style.transition="opacity .15s";rc.addEventListener("mouseenter",()=>rc.setAttribute("opacity",1));rc.addEventListener("mouseleave",()=>rc.setAttribute("opacity",.92));
+      el("text",{x:bx+bw/2,y:y(v)-6,class:"barval",fill:COL.ink,"text-anchor":"middle"},svg).textContent=v;
+      el("title",{},rc).textContent=`${labels[i]}, ${s.name}: ${v}`;});
+    let lab=labels[i].split(opts.splitOn||",")[0];if(lab.length>22)lab=lab.slice(0,20)+"…";
+    const t=el("text",{x:gx,y:H-(opts.tall?70:30),class:"barsub",fill:COL.faint,"text-anchor":opts.tall?"end":"middle"},svg);
+    if(opts.tall)t.setAttribute("transform",`rotate(-32 ${gx} ${H-70})`);t.textContent=lab;});
+}
+/* horizontal bars */
+function hbars(svgId,rows,opts={}){
+  const svg=$(svgId);svg.innerHTML="";const vb=svg.getAttribute("viewBox").split(" ").map(Number),W=vb[2],H=vb[3];
+  const m={t:10,r:54,b:10,l:opts.labW||172},iw=W-m.l-m.r,ih=H-m.t-m.b;
+  const max=Math.max(...rows.map(r=>r[1]))*1.04||1,rowH=ih/rows.length,bh=Math.min(opts.barH||26,rowH*.62);
+  rows.forEach((r,i)=>{const cy=m.t+rowH*i+rowH/2,w=(r[1]/max)*iw;
+    el("text",{x:m.l-12,y:cy+4,class:"barlab",fill:COL.ink,"text-anchor":"end"},svg).textContent=r[0];
+    el("rect",{x:m.l,y:cy-bh/2,width:iw,height:bh,rx:bh/2,fill:COL.track,opacity:.7},svg);
+    const rc=el("rect",{x:m.l,y:cy-bh/2,width:Math.max(2,w),height:bh,rx:bh/2,fill:opts.color||COL.com,opacity:.92},svg);
+    rc.style.transition="opacity .15s";rc.addEventListener("mouseenter",()=>rc.setAttribute("opacity",1));rc.addEventListener("mouseleave",()=>rc.setAttribute("opacity",.92));
+    el("title",{},rc).textContent=`${r[0]}: ${r[1]}`;
+    el("text",{x:m.l+w+9,y:cy+4,class:"barval",fill:COL.ink},svg).textContent=r[1];});
+}
+function renderPanel(id){
+  if(id==="waves")vbars("#wavesChart",DATA.waves,DATA.waves.map(w=>w[0]),
+    [{i:1,name:"All data",color:COL.all},{i:2,name:"Complete days",color:COL.cd},{i:3,name:"International, complete days",color:COL.com}],{tall:true,step:10,maxBar:26});
+  if(id==="mix"){vbars("#mixChart",DATA.domintl,DATA.domintl.map(d=>d[0]),
+      [{i:1,name:"All data",color:COL.all},{i:2,name:"Complete days",color:COL.cd}],{step:50,maxBar:64,title:"DEPARTURES BY TYPE"});
+    hbars("#regionChart",DATA.regions,{labW:182,color:COL.region,barH:22});}
+  if(id==="dests")hbars("#destChart",DATA.dests,{labW:150,color:COL.dest,barH:26});
+  if(id==="airlines")hbars("#airlineChart",DATA.airlines,{labW:196,color:COL.airline,barH:26});
+  if(id==="intl"){vbars("#intlWaveChart",DATA.intlwaves,DATA.intlwaves.map(w=>w[0]),
+      [{i:1,name:"All data",color:COL.all},{i:2,name:"Complete days",color:COL.com}],{tall:true,step:10,maxBar:30,title:"INTERNATIONAL DEPARTURES BY WAVE"});
+    vbars("#dailyChart",DATA.daily,DATA.daily.map(d=>d[0]),
+      [{i:1,name:"Listed",color:COL.all},{i:2,name:"Actual",color:COL.com}],{step:40,maxBar:34,splitOn:"~",title:"LISTED VS ACTUAL, BY DAY"});}
+}
+
+/* toolbar: PNG, CSV, full screen */
+function svgToImage(svg,targetW){return new Promise((res,rej)=>{
+  const vb=svg.getAttribute("viewBox").split(" ").map(Number),w=targetW,h=Math.round(targetW*vb[3]/vb[2]);
+  const clone=svg.cloneNode(true);clone.setAttribute("width",w);clone.setAttribute("height",h);clone.setAttribute("xmlns",SVGNS);
+  const st=document.createElementNS(SVGNS,"style");st.textContent=EXPORT_CSS;clone.insertBefore(st,clone.firstChild);
+  const bg=document.createElementNS(SVGNS,"rect");bg.setAttribute("x",vb[0]);bg.setAttribute("y",vb[1]);bg.setAttribute("width",vb[2]);bg.setAttribute("height",vb[3]);bg.setAttribute("fill","#ffffff");clone.insertBefore(bg,clone.children[1]);
+  const xml=new XMLSerializer().serializeToString(clone);const img=new Image();
+  img.onload=()=>res({img,w,h});img.onerror=rej;img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(xml);});}
+function saveBlob(blob,name){const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500);}
+function exportPNG(card,id){const svgs=[...card.querySelectorAll("svg.chart")];if(!svgs.length)return;
+  const targetW=1060;Promise.all(svgs.map(s=>svgToImage(s,targetW))).then(imgs=>{
+    const scale=2,pad=28,gap=20,titleH=44,W=targetW+pad*2;
+    const H=titleH+pad+imgs.reduce((a,im)=>a+im.h+gap,0)-gap+pad;
+    const c=document.createElement("canvas");c.width=W*scale;c.height=H*scale;const ctx=c.getContext("2d");ctx.scale(scale,scale);
+    ctx.fillStyle="#ffffff";ctx.fillRect(0,0,W,H);
+    ctx.fillStyle=COL.ink;ctx.font="700 22px Calibri,Carlito,'Segoe UI',Arial,sans-serif";ctx.fillText(PTITLE[id],pad,pad+22);
+    let y=titleH+pad;imgs.forEach(im=>{ctx.drawImage(im.img,pad,y,im.w,im.h);y+=im.h+gap;});
+    c.toBlob(b=>saveBlob(b,"KFIA_"+id+".png"));});}
+function csvCell(v){v=String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+function toCSV(rowsArr){return rowsArr.map(r=>r.map(csvCell).join(",")).join("\r\n");}
+function downloadCSV(id){let rows=[];
+  if(id==="hourly"){rows=[["Hour","Window","Listed (all data)","Actual (all data)","Listed (complete days)","Actual (complete days)","International listed (all data)","International actual (all data)"]];
+    DATA.hourly.forEach(d=>rows.push([d.hour,d.window,d.listed_all,d.actual_all,d.listed_cd,d.actual_cd,d.intl_listed_all,d.intl_actual_all]));}
+  else if(id==="waves"){rows=[["Wave","Actual (all data)","Actual (complete days)","International (complete days)"]];DATA.waves.forEach(r=>rows.push(r));}
+  else if(id==="mix"){rows=[["Type","Actual (all data)","Actual (complete days)"]];DATA.domintl.forEach(r=>rows.push(r));rows.push([]);rows.push(["Region","Actual departures"]);DATA.regions.forEach(r=>rows.push(r));}
+  else if(id==="dests"){rows=[["Destination","Actual departures"]];DATA.dests.forEach(r=>rows.push(r));}
+  else if(id==="airlines"){rows=[["Airline","Listed flights"]];DATA.airlines.forEach(r=>rows.push(r));}
+  else if(id==="intl"){rows=[["Wave","International (all data)","International (complete days)"]];DATA.intlwaves.forEach(r=>rows.push(r));rows.push([]);rows.push(["Date","Listed flights","Actual departures"]);DATA.daily.forEach(r=>rows.push(r));}
+  saveBlob(new Blob([toCSV(rows)],{type:"text/csv;charset=utf-8"}),"KFIA_"+id+".csv");}
+function toggleFS(card){if(!document.fullscreenElement){card.classList.add("fs");(card.requestFullscreen||card.webkitRequestFullscreen||(()=>{})).call(card);}else{(document.exitFullscreen||document.webkitExitFullscreen||(()=>{})).call(document);}}
+document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement)document.querySelectorAll(".chart-shell.fs").forEach(e=>e.classList.remove("fs"));if($("#p-hourly").classList.contains("on"))drawLine();});
+
+/* build toolbars */
+const PNGICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="1.6"/><path d="M21 15l-5-5L5 21"/></svg>';
+const CSVICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M12 18v-6M9 15l3 3 3-3"/></svg>';
+const FSICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M16 21h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>';
+document.querySelectorAll(".panel").forEach(panel=>{const id=panel.id.replace("p-","");
+  panel.querySelectorAll(".chart-shell").forEach(card=>{
+    const bar=document.createElement("div");bar.className="cardtools";
+    bar.innerHTML=`<button data-a="png">${PNGICON}Export PNG</button><button data-a="csv">${CSVICON}CSV</button><button data-a="fs">${FSICON}Full screen</button>`;
+    card.prepend(bar);
+    bar.querySelector('[data-a=png]').onclick=()=>exportPNG(card,id);
+    bar.querySelector('[data-a=csv]').onclick=()=>downloadCSV(id);
+    bar.querySelector('[data-a=fs]').onclick=()=>toggleFS(card);});});
+
+drawLine();drawn.hourly=true;
+let rt;window.addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{if($("#p-hourly").classList.contains("on"))drawLine();},150);});
+</script>
+</body>
+</html>
